@@ -40,27 +40,29 @@ export function Auth({ register, onSession }: { register: boolean; onSession: (s
     } catch (error) { setProblem(errorText(error)); }
     finally { setPending(false); }
   }
-  return <main className="wrap content auth-grid">
+  return <main className="wrap content auth-page"><div className="auth-grid">
     <div className="auth-image" aria-hidden="true" />
-    <section className="panel auth-panel">
+    <section className="auth-panel">
       <Title title={register ? 'Crea tu cuenta' : 'Inicia sesión'} note={register ? 'Guarda tus compras y lleva tus entradas contigo.' : 'Accede a tus compras o a tu espacio de trabajo.'} />
       <form className="stack" onSubmit={(event) => void submit(event)}>
         {register && <label>Nombre<input name="name" autoComplete="name" required /></label>}
         <label>Correo electrónico<input name="email" type="email" autoComplete="email" required /></label>
         <label>Contraseña<input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} required /></label>
-        <button className="button primary" disabled={pending}>{register ? 'Crear cuenta' : 'Ingresar'}</button>
+        <button className="button primary" disabled={pending}>{pending ? 'Un momento…' : register ? 'Crear cuenta' : 'Ingresar'}</button>
       </form>
       {problem && <Notice tone="error">{problem}</Notice>}
-      <a className="back" href={(register ? '/ingresar' : '/registro') + query}>{register ? 'Ya tengo cuenta' : 'Crear una cuenta'} ↗</a>
+      <p className="auth-switch">{register ? '¿Ya tienes cuenta? ' : '¿Primera vez aquí? '}
+        <a href={(register ? '/ingresar' : '/registro') + query}>{register ? 'Inicia sesión' : 'Crea una cuenta'}</a></p>
     </section>
-  </main>;
+  </div></main>;
 }
 
 export function Restricted({ session }: { session: Session | null }) {
-  return <main className="wrap content narrow"><Title title={session ? 'Acceso restringido' : 'Inicia sesión para continuar'} />
-    {session ? <Notice tone="error">Tu cuenta no tiene acceso a esta vista.</Notice>
-      : <a className="button primary" href={signInPath()}>Iniciar sesión ↗</a>}
-  </main>;
+  return <main className="wrap content narrow"><section className="state-panel">
+    <Title title={session ? 'Acceso restringido' : 'Inicia sesión para continuar'}
+      note={session ? 'Tu cuenta no tiene acceso a esta página.' : 'Accede con tu cuenta para volver a esta página.'} />
+    <a className="button primary" href={session ? '/' : signInPath()}>{session ? 'Volver a la cartelera' : 'Iniciar sesión'} ↗</a>
+  </section></main>;
 }
 
 function ResumeOrder({ session, order, onUpdate }: { session: Session; order: Order; onUpdate: (order: Order) => void }) {
@@ -97,15 +99,16 @@ export function Orders({ session, orderId }: { session: Session; orderId?: strin
   const [updated, setUpdated] = useState<Order>();
   return <main className="wrap content narrow">
     {orderId && <a className="back" href="/mis-compras">← Mis compras</a>}
-    <Title title={orderId ? 'Detalle de compra' : 'Mis compras'} />
+    <Title title={orderId ? 'Detalle de compra' : 'Mis compras'} note={orderId ? undefined : 'Consulta tus pagos y el estado de emisión de tus entradas.'} />
     {!state && <Notice>Cargando compras…</Notice>}
     {state?.error && <Notice tone="error">{state.error}</Notice>}
     {state?.value?.length === 0 && <div className="empty"><h2>Aún no tienes compras</h2><a href="/">Ir a la cartelera ↗</a></div>}
     <div className="stack">{state?.value?.map((entry) => updated?.id === entry.id ? updated : entry).map((order) => <article className="panel order-card" key={order.id}>
-      <div className="section-head"><time dateTime={order.createdAt}>{eventTime(order.createdAt)}</time>
-        {order.amountMinor !== undefined && <strong>{money(order.amountMinor)}</strong>}</div>
-      <OrderState order={order} /><p>{order.quantity} {order.quantity === 1 ? 'entrada' : 'entradas'}</p>
-      {orderId && <small>Referencia {order.id}</small>}
+      <div className="order-summary"><div><time dateTime={order.createdAt}>{eventTime(order.createdAt)}</time>
+        <h2>{order.quantity} {order.quantity === 1 ? 'entrada' : 'entradas'}</h2></div>
+        {order.amountMinor !== undefined && <div className="order-amount"><small>Importe</small><strong>{money(order.amountMinor)}</strong></div>}</div>
+      <OrderState order={order} />
+      {orderId && <small className="order-ref">Referencia {order.id}</small>}
       <div className="actions">
         {!orderId && <a className="button secondary" href={'/mis-compras/' + order.id}>Ver detalle</a>}
         {order.ticketStatus === 'ready' && <a className="button primary" href={'/mis-entradas?orderId=' + order.id}>Ver entradas ↗</a>}
@@ -143,11 +146,13 @@ export function Tickets({ session }: { session: Session }) {
     <Title title="Mis entradas" note="Descarga tu PDF y presenta el código QR al ingresar." />
     {!valid && <Notice tone="error">La referencia de la orden es inválida.</Notice>}
     {valid && !state && <Notice>Cargando entradas…</Notice>}
-    {valid && state?.value?.length === 0 && <Notice>{orderId ? 'Esta orden no tiene entradas disponibles en tu cuenta.' : 'Aún no tienes entradas.'}</Notice>}
+    {valid && state?.value?.length === 0 && <div className="empty"><h2>{orderId ? 'Esta compra aún no tiene entradas' : 'Aún no tienes entradas'}</h2>
+      <a href={orderId ? '/mis-compras/' + orderId : '/'}>{orderId ? 'Consultar la compra' : 'Explorar la cartelera'} ↗</a></div>}
     {(problem || state?.error) && <Notice tone="error">{problem || state?.error}</Notice>}
     <div className="stack">{state?.value?.map((ticket) => <article className="ticket" key={ticket.id}>
-      <div><div className="eyebrow">{ticket.sectorName}</div><h2>{ticket.eventName}</h2><p>{eventTime(ticket.eventDate, editorialById.get(ticket.eventId)?.timeZone)} · {ticket.eventVenue}</p></div>
-      <button className="button primary" disabled={busy !== undefined} onClick={() => void download(ticket)}>{busy === ticket.id ? 'Preparando…' : 'Descargar PDF ↓'}</button>
+      <div className="ticket-info"><div className="eyebrow">{ticket.sectorName}</div><h2>{ticket.eventName}</h2>
+        <p><time dateTime={ticket.eventDate}>{eventTime(ticket.eventDate, editorialById.get(ticket.eventId)?.timeZone)}</time><br />{ticket.eventVenue}</p></div>
+      <div className="ticket-stub"><button className="button primary" disabled={busy !== undefined} onClick={() => void download(ticket)}>{busy === ticket.id ? 'Preparando…' : 'Descargar PDF ↓'}</button></div>
     </article>)}</div>
   </main>;
 }

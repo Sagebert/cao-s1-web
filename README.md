@@ -76,3 +76,33 @@ Dentro de este repositorio ejecuta `npm ci --include=dev`: instala también Type
 En VS Code abre la carpeta de este servicio, ejecuta **TypeScript: Select TypeScript Version → Use Workspace Version** y, si conservaba diagnósticos antiguos, **TypeScript: Restart TS Server**. `.vscode/settings.json` señala el TypeScript instalado en este proyecto. Comprueba los errores reales con `npm run typecheck`; `npm test` comprueba sus pruebas.
 
 Las carpetas scripts, nginx y tests tienen su propio tsconfig.json, que extiende tsconfig.tools.json. Así el editor reconoce automáticamente esos proyectos Node, conservando la configuración React de src.
+
+## Docker
+
+En este espacio de trabajo Linux, con el `.env` existente configurado, ejecuta desde este repositorio. El prefijo del comando de arranque prepara automáticamente PostgreSQL y Mailpit mediante el script compartido de la carpeta superior:
+
+```bash
+docker build -t eya-web:local .
+bash ../scripts/docker-infra.sh && \
+docker run -d --name eya-web --network host -v "$PWD/.env:/app/.env:ro,Z" eya-web:local
+```
+
+El contenedor lee el mismo `.env` que la ejecución nativa, montado en modo lectura. Node interpreta sus comillas; no se copia dentro de la imagen. `--network host` permite usar las direcciones `127.0.0.1` existentes sin crear redes ni cambiar las URL. No uses `-p` con este modo. Detén antes cualquier instancia nativa de este servicio para liberar su puerto. La opción `Z` permite el montaje en Fedora con SELinux.
+
+La imagen compila React y reutiliza `nginx/start.ts` con Nginx y Node.js. Respeta `WEB_PORT` y los puertos de API del `.env` (en este equipo, web usa 8088). Las rutas de ejecutables y archivos generados se fijan dentro del contenedor para evitar usar el `NGINX_BIN` nativo. No instala dependencias npm de desarrollo en la etapa final. Inicia primero los backends.
+
+Consulta registros y salud:
+
+```bash
+docker logs eya-web
+docker inspect --format '{{.State.Health.Status}}' eya-web
+```
+
+Para retirar la prueba:
+
+```bash
+docker rm -f eya-web
+docker image rm eya-web:local
+```
+
+Esto conserva el `.env`, las bases y los archivos persistentes. El modo de red documentado corresponde a Docker Engine en Linux; Docker Desktop requiere habilitar su soporte de red host. No pueden coexistir la instancia nativa y el contenedor usando el mismo puerto.

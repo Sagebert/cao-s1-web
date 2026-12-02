@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { data, errorText, eventTime, items, money } from './api.ts';
 import type { Event, EventInput, Sector, SectorInput, Session } from './api.ts';
-import { Notice, Title, useLoad } from './ui.tsx';
+import { EventArtwork, Notice, Title, useLoad } from './ui.tsx';
+import { editorialById } from './editorial-events.ts';
 
 const statuses = { draft: 'Borrador', published: 'Publicado', cancelled: 'Cancelado' };
 const localDate = (value: string) => new Date(Date.parse(value) - 4 * 3600_000).toISOString().slice(0, 16);
@@ -121,7 +122,7 @@ function EventEditor({ event, session, changed }: { event: Event; session: Sessi
     finally { setBusy(false); }
   }
   return <main className="wrap content"><a className="back" href="/organizar">← Mis eventos</a>
-    <div className="section-head align-start"><Title title={event.name} note={eventTime(event.date)} /><span className={'badge ' + event.status}>{statuses[event.status]}</span></div>
+    <div className="section-head workspace-head"><Title title={event.name} note={eventTime(event.date, editorialById.get(event.id)?.timeZone) + ' · ' + event.venue} /><span className={'badge ' + event.status}>{statuses[event.status]}</span></div>
     <div className="split"><div className="stack">
       {event.status !== 'cancelled' && <section className="panel"><h2>Datos del evento</h2>
         <EventForm event={event} token={token} save={async (body) => {
@@ -133,7 +134,7 @@ function EventEditor({ event, session, changed }: { event: Event; session: Sessi
       <section className="panel"><div className="section-head"><h2>Sectores</h2>
         {event.status !== 'cancelled' && <button className="button secondary" onClick={() => setSector('new')}>Agregar sector</button>}
       </div>
-        {!event.sectors.length && <p>Agrega un sector con precio y cupo para publicar.</p>}
+        {!event.sectors.length && <p>{event.status === 'draft' ? 'Agrega un sector con precio y cupo para publicar.' : 'Este evento no tiene sectores.'}</p>}
         <ul className="clean">{event.sectors.map((entry) => <li className="data-row" key={entry.id}><div><strong>{entry.name}</strong><small>{entry.available} de {entry.capacity} disponibles · {money(entry.unitPriceMinor)}</small></div>
           {event.status !== 'cancelled' && <button className="button secondary" aria-label={'Editar sector ' + entry.name} onClick={() => setSector(entry)}>Editar</button>}</li>)}</ul>
         {sector && event.status !== 'cancelled' && <SectorForm key={sector === 'new' ? 'new' : sector.id}
@@ -174,20 +175,22 @@ export function Organizer({ session, eventId }: { session: Session; eventId?: st
   const [version, setVersion] = useState(0);
   const state = useLoad(() => items<Event>('/api/events/mine', session.token), session.token + '/' + version, true);
   const event = state?.value?.find((entry) => entry.id === eventId);
-  if (eventId === 'nuevo') return <main className="wrap content narrow"><a className="back" href="/organizar">← Mis eventos</a><Title title="Nuevo evento" />
+  if (eventId === 'nuevo') return <main className="wrap content narrow"><a className="back" href="/organizar">← Mis eventos</a><Title title="Nuevo evento" note="Guarda los datos como borrador. Después podrás definir los sectores, los precios y el cupo." />
     <section className="panel"><EventForm token={session.token} save={async (body) => {
       const created = await data<Event>('/api/events', { token: session.token, method: 'POST', body });
       location.assign('/organizar/' + created.id);
     }} /></section></main>;
   if (eventId && event) return <EventEditor event={event} session={session} changed={() => setVersion((value) => value + 1)} />;
-  return <main className="wrap content"><div className="section-head align-start"><Title title={eventId ? 'Evento' : 'Mis eventos'} /><a className="button primary" href="/organizar/nuevo">Nuevo evento +</a></div>
+  return <main className="wrap content"><div className="section-head workspace-head"><Title title={eventId ? 'Evento' : 'Mis eventos'} note={eventId ? undefined : 'Administra la publicación, los sectores y las ventas de cada evento.'} /><a className="button primary" href="/organizar/nuevo">Nuevo evento +</a></div>
     {!state && <Notice>Cargando eventos…</Notice>}
     {state?.error && <Notice tone="error">{state.error}</Notice>}
     {eventId && state?.value && <Notice tone="error">El evento no está disponible en tu cuenta.</Notice>}
     {!eventId && state?.value?.length === 0 && <div className="empty"><h2>Empieza con un borrador</h2><p>Agrega tu evento y define sus sectores para publicarlo.</p></div>}
     {!eventId && <div className="stack">{state?.value?.map((entry) => <a className="organizer-row" href={'/organizar/' + entry.id} key={entry.id}>
-      <div><h2>{entry.name}</h2><p>{eventTime(entry.date)} · {entry.venue}</p></div>
-      <span className={'badge ' + entry.status}>{statuses[entry.status]}</span><span aria-hidden="true">↗</span>
+      <EventArtwork event={entry} key={entry.imageUrl} />
+      <div className="organizer-info"><span className={'badge ' + entry.status}>{statuses[entry.status]}</span>
+        <h2>{entry.name}</h2><p>{eventTime(entry.date, editorialById.get(entry.id)?.timeZone)} · {entry.venue}</p></div>
+      <span className="row-arrow" aria-hidden="true">↗</span>
     </a>)}</div>}
   </main>;
 }

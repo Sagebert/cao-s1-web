@@ -1,0 +1,13 @@
+.git
+.github
+.vscode
+node_modules
+.env
+.env.*
+!.env.example
+.local
+dist
+release
+coverage
+*.log
+

@@ -98,11 +98,13 @@ export function Gate({ session }: { session: Session }) {
     <Title title="Control de ingreso" note="Selecciona el evento y valida cada entrada al llegar." />
     <div className="split gate-grid">
       <section className="panel stack">
+        <h2>Validar una entrada</h2>
         <label>Evento<select aria-label="Evento" disabled={busy || camera} value={eventId} onChange={(change) => {
           setEventId(change.target.value); setResult(undefined); setProblem('');
         }}><option value="">Selecciona un evento</option>
           {events?.value?.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}</select></label>
         {events?.error && <Notice tone="error">{events.error}</Notice>}
+        {!events && <Notice>Cargando eventos…</Notice>}
         {events?.value?.length === 0 && <Notice>No hay eventos publicados.</Notice>}
         <form className="stack" onSubmit={submit}>
           <label>Código de entrada<input value={code} onChange={(change) => setCode(change.target.value)} disabled={busy} autoComplete="off" required placeholder="Escribe el código del PDF" /></label>
@@ -120,7 +122,7 @@ export function Gate({ session }: { session: Session }) {
         </Notice>}
       </section>
       <aside className="panel count-panel"><h2>Asistencia</h2><strong className="number">{eventId ? attendance?.value?.admittedCount ?? '—' : '—'}</strong>
-        <p>Ingresos registrados</p>{attendance?.error && <Notice tone="error">{attendance.error}</Notice>}</aside>
+        <p>{eventId ? 'Ingresos registrados en este evento' : 'Selecciona un evento para ver los ingresos registrados.'}</p>{attendance?.error && <Notice tone="error">{attendance.error}</Notice>}</aside>
     </div>
   </main>;
 }

@@ -104,13 +104,7 @@ export function Catalogue() {
   const list = events.filter((event) => (category === 'Todos' || category === categoryFor(event))
     && searchable(event.name + ' ' + event.venue).includes(searchable(search)));
   return <main>
-    {featured.length ? <Featured events={featured} /> : <section className="hero">
-      <div className="wrap hero-content">
-        <h1>Hay noches que<br /><em>se quedan.</em></h1>
-        <p>Encuentra tu próximo concierto, encuentro o espectáculo.</p>
-        <a className="button accent" href="#cartelera">Ver cartelera <span aria-hidden="true">↘</span></a>
-      </div>
-    </section>}
+    {featured.length > 0 && <Featured events={featured} />}
     <section className="wrap catalogue" id="cartelera">
       <div className="section-head">
         <h2>Próximos eventos</h2>

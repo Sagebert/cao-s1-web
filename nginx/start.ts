@@ -69,6 +69,7 @@ http {
   server {
     listen 127.0.0.1:${port("WEB_PORT", 8080)};
     root ${quote(build)};
+    add_header Cache-Control "no-cache" always;
     add_header X-Content-Type-Options nosniff always;
     add_header Content-Security-Policy "default-src 'self'; img-src 'self' http: https: blob:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
     client_max_body_size 8m;

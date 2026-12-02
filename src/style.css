@@ -40,13 +40,6 @@ nav a:is(:hover,[aria-current=page]) { color:var(--green); }
 .button.secondary:hover { background:#e9eee1; }
 .button.danger { background:#902d31; color:#fff; }
 .button:disabled { cursor:not-allowed; opacity:.52; }
-.hero { min-height:clamp(380px,43vw,570px); color:#faf6e5; background:
-linear-gradient(90deg,#101b15 0%,#0e1a1480 38%,transparent 72%), url('/concierto.webp') 55% center/cover, #142018;
-display:flex; align-items:center; border-bottom:5px solid var(--green); }
-.hero-content { padding-block:3.1rem; }
-.hero h1 { font-size:clamp(4.25rem,8vw,8.2rem); line-height:.86; letter-spacing:-.035em; }
-.hero em { color:var(--green); font-weight:400; }
-.hero p { color:#eeeddb; margin:1.35rem 0 1.65rem; max-width:24rem; }
 .catalogue,.content { padding-block:clamp(2.5rem,6vw,5rem); }
 .catalogue { scroll-margin-top:1.25rem; }
 .section-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; }
@@ -133,9 +126,6 @@ footer { border-top:1px solid #d4dac8; background:#ecefe0; }
   .header-inner nav { order:3; grid-column:1/-1; overflow-x:auto; padding:.35rem .15rem .1rem; }
   .brand { font-size:1.18rem; }
   .header-button { font-size:.78rem; min-height:36px; }
-  .hero { min-height:390px; background-position:61% center; background-image:linear-gradient(90deg,#101b15e8 0%,#101b1566 78%),url('/concierto.webp'); }
-  .hero-content { background:linear-gradient(90deg,#101b1555,transparent); }
-  .hero h1 { font-size:clamp(3.6rem,13.4vw,5.6rem); }
   .split,.auth-grid { grid-template-columns:1fr; }
   .auth-image { display:none; }
   .form-grid,.sector-grid { grid-template-columns:1fr; }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Session } from './api.ts';
 import { idPattern } from './api.ts';
-import { Auth, Orders, Restricted, Tickets } from './account.tsx';
+import { Auth, Orders, Restricted, Tickets, signInPath } from './account.tsx';
 import { Catalogue, EventDetail } from './browse.tsx';
 import { Organizer } from './organizer.tsx';
 import { Gate } from './gate.tsx';
@@ -60,9 +60,10 @@ function App() {
   } else if (path === '/organizar' || (id && (id === 'nuevo' || idPattern.test(id)) && path === '/organizar/' + id)) {
     view = guarded('organizador', (user) => <Organizer session={user} eventId={id} />);
   } else if (path === '/ingreso') view = guarded('portero', (user) => <Gate session={user} />);
-  else view = <main className="wrap content"><Title title="Página no encontrada" /><a href="/">Volver a la cartelera ↗</a></main>;
+  else view = <main className="wrap content narrow"><section className="state-panel"><Title title="Página no encontrada" note="Puedes buscar tu evento en la cartelera." /><a className="button primary" href="/">Volver a la cartelera ↗</a></section></main>;
 
   return <div className="app">
+    <a className="skip-link" href="#contenido">Saltar al contenido</a>
     <header className="site-header"><div className="wrap header-inner">
       <a className="brand" href="/" aria-label="EntradasYa, inicio"><span className="brand-mark" aria-hidden="true">↗</span>Entradas<span>Ya</span></a>
       <nav aria-label="Navegación principal">
@@ -72,10 +73,10 @@ function App() {
         {role === 'portero' && <a href="/ingreso" aria-current={section === 'ingreso' ? 'page' : undefined}>Control de ingreso</a>}
       </nav>
       {session ? <button className="button header-button" onClick={() => { save(null); location.assign('/'); }}>Cerrar sesión</button>
-        : <a className="button header-button" href="/ingresar">Iniciar sesión <span aria-hidden="true">↗</span></a>}
+        : path !== '/ingresar' && <a className="button header-button" href={section === 'eventos' ? signInPath() : '/ingresar'}>Iniciar sesión <span aria-hidden="true">↗</span></a>}
     </div></header>
     {expired && <div className="wrap"><Notice tone="error">Tu sesión expiró. Vuelve a iniciar sesión.</Notice></div>}
-    <div className="main-area">{view}</div>
+    <div className="main-area" id="contenido" tabIndex={-1}>{view}</div>
     <footer><div className="wrap footer-inner"><a className="brand" href="/">Entradas<span>Ya</span></a><a href="/">Cartelera ↗</a></div></footer>
   </div>;
 }

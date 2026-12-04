@@ -2,34 +2,31 @@ FROM node:24.20.0-bookworm-slim AS build
 
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --include=dev
-COPY tsconfig.json ./
-COPY scripts ./scripts
-COPY src ./src
-COPY public ./public
-COPY index.html ./
+RUN npm ci --include=dev --no-audit --no-fund
+COPY tsconfig.json index.html ./
+COPY scripts/build.ts ./scripts/build.ts
+COPY src/ ./src/
+COPY public/ ./public/
 RUN npm run build
 
-FROM node:24.20.0-bookworm-slim
+FROM ghcr.io/nginx/nginx-unprivileged:stable-alpine
 
-WORKDIR /app
-# Solo las rutas propias del contenedor sustituyen las rutas nativas del .env.
-ENV NODE_ENV=production \
-    NGINX_BIN=/usr/sbin/nginx \
+ENV WEB_PORT=8080 \
+    AUTH_PORT=3001 \
+    EVENTS_PORT=3002 \
+    ORDERS_PORT=3003 \
+    TICKETS_PORT=3005 \
+    CHECKIN_PORT=3007 \
     WEB_DIST=/app/dist \
-    ENTRADASYA_LOCAL_DIR=/app/.local
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends nginx \
-    && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /app/.local \
-    && chown node:node /app/.local
+    NGINX_ENVSUBST_OUTPUT_DIR=/tmp \
+    NGINX_ENVSUBST_FILTER="^(WEB_PORT|AUTH_PORT|EVENTS_PORT|ORDERS_PORT|TICKETS_PORT|CHECKIN_PORT|WEB_DIST)$"
 
-COPY --from=build /app/dist ./dist
-COPY --chown=node:node nginx/start.ts ./nginx/start.ts
+COPY --from=build /app/dist/ /app/dist/
+COPY nginx/nginx.conf.template /etc/nginx/templates/entradasya.conf.template
 
-USER node
+USER 101:101
 EXPOSE 8080 8088
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-    CMD node -e "process.loadEnvFile('/app/.env');fetch('http://127.0.0.1:'+(process.env.WEB_PORT||8080)+'/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+    CMD wget -q -T 4 -O /dev/null "http://127.0.0.1:${WEB_PORT}/health" || exit 1
 
-CMD ["node", "nginx/start.ts"]
+CMD ["nginx", "-p", "/tmp/", "-c", "/tmp/entradasya.conf"]

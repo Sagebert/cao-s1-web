@@ -22,7 +22,7 @@ Abre http://localhost:8080. El proceso Nginx se mantiene en primer plano; **Ctrl
 
 ## API y Nginx
 
-La web consume `/api` del mismo origen. Su configuración Nginx está en `nginx/start.ts` y genera el archivo operativo en `.local/nginx/nginx.conf`. Las peticiones públicas se reenvían a auth, events, orders, tickets y checkin en loopback. Configura sus puertos mediante AUTH_PORT, EVENTS_PORT, ORDERS_PORT, TICKETS_PORT y CHECKIN_PORT. Las rutas internas, payments y notifications no se exponen.
+La web consume `/api` del mismo origen. La plantilla `nginx/nginx.conf.template` se usa tanto en Docker como en el arranque nativo. En el arranque nativo, `nginx/start.ts` la procesa y genera `.local/nginx/nginx.conf`. Las peticiones públicas se reenvían a auth, events, orders, tickets y checkin en loopback. Configura sus puertos mediante AUTH_PORT, EVENTS_PORT, ORDERS_PORT, TICKETS_PORT y CHECKIN_PORT. Las rutas internas, payments y notifications no se exponen.
 
 `NGINX_BIN` permite indicar la ruta al binario; `WEB_DIST` permite usar otra compilación estática. `npm run build` genera `dist/`. `GET /health` comprueba que la compilación está disponible, sin requerir que los backends estén activos.
 
@@ -84,12 +84,12 @@ En este espacio de trabajo Linux, con el `.env` existente configurado, ejecuta d
 ```bash
 docker build -t eya-web:local .
 bash ../scripts/docker-infra.sh && \
-docker run -d --name eya-web --network host -v "$PWD/.env:/app/.env:ro,Z" eya-web:local
+node scripts/docker-run.ts
 ```
 
-El contenedor lee el mismo `.env` que la ejecución nativa, montado en modo lectura. Node interpreta sus comillas; no se copia dentro de la imagen. `--network host` permite usar las direcciones `127.0.0.1` existentes sin crear redes ni cambiar las URL. No uses `-p` con este modo. Detén antes cualquier instancia nativa de este servicio para liberar su puerto. La opción `Z` permite el montaje en Fedora con SELinux.
+El lanzador usa `--network host` para compartir las direcciones `127.0.0.1` con los backends locales. Detén antes cualquier instancia nativa de Web para liberar su puerto.
 
-La imagen compila React y reutiliza `nginx/start.ts` con Nginx y Node.js. Respeta `WEB_PORT` y los puertos de API del `.env` (en este equipo, web usa 8088). Las rutas de ejecutables y archivos generados se fijan dentro del contenedor para evitar usar el `NGINX_BIN` nativo. No instala dependencias npm de desarrollo en la etapa final. Inicia primero los backends.
+Node.js compila React durante la construcción. En la etapa final, Nginx sobre Alpine sirve los archivos estáticos con el usuario 101. El lanzador lee `WEB_PORT` y los cinco puertos de API del `.env` en el equipo y los pasa al contenedor. En este equipo, Web usa el puerto 8088. Inicia primero los backends.
 
 Consulta registros y salud:
 

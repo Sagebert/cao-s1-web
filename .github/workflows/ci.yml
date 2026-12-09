@@ -96,12 +96,12 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/${{ github.repository }}:latest
+          tags: ghcr.io/sagebert/${{ github.event.repository.name }}:latest
       - name: Firmar imagen criptográficamente con Cosign
         env:
           COSIGN_EXPERIMENTAL: "true"
         run: |
-          cosign sign --yes ghcr.io/${{ github.repository }}@${{ steps.build-push.outputs.digest }}
+          cosign sign --yes ghcr.io/sagebert/${{ github.event.repository.name }}@${{ steps.build-push.outputs.digest }}
 
   # Stage 2: Empaquetar el código y generar artefactos
   empaquetar:

@@ -61,11 +61,10 @@ jobs:
           file: Dockerfile
           framework: dockerfile
           soft_fail: false
-      - name: Construir imagen Docker para escaneo
-        run: docker build -t servicio-scan:ci .
       - name: Limpiar reporte temporal de Checkov
         run: sudo rm -f results.sarif
-
+      - name: Construir imagen Docker para escaneo
+        run: docker build -t servicio-scan:ci .
       - name: 3. Scan de Imagen Docker (Grype)
         uses: anchore/scan-action@v4
         with:
@@ -83,17 +82,14 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-
       - name: Instalar Cosign
         uses: sigstore/cosign-installer@v3.7.0
-
       - name: Iniciar sesión en GitHub Container Registry (GHCR)
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Construir y subir imagen Docker a GHCR
         id: build-push
         uses: docker/build-push-action@v6
@@ -101,7 +97,6 @@ jobs:
           context: .
           push: true
           tags: ghcr.io/${{ github.repository }}:latest
-
       - name: Firmar imagen criptográficamente con Cosign
         env:
           COSIGN_EXPERIMENTAL: "true"

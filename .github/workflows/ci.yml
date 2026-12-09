@@ -67,6 +67,8 @@ jobs:
           image: "servicio-scan:ci"
           fail-build: true
           severity-cutoff: high
+          output-format: sarif
+          output-file: /tmp/grype-results.sarif
 
   # Stage 2: Empaquetar el código y generar artefactos
   empaquetar:

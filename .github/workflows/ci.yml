@@ -36,10 +36,42 @@ jobs:
       - name: Ejecutar pruebas independientes
         run: npm test
 
+  seguridad:
+    name: Seguridad (Código, Dockerfile e Imagen)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Preparar Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: 1. Scan de Código y Dependencias (npm audit)
+        run: npm audit --audit-level=high
+      - name: 2. Scan de Dockerfile (Checkov)
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          file: Dockerfile
+          framework: dockerfile
+          soft_fail: false
+      - name: Construir imagen Docker para escaneo
+        run: docker build -t servicio-scan:ci .
+      - name: 3. Scan de Imagen Docker (Grype)
+        uses: anchore/scan-action@v4
+        with:
+          image: "servicio-scan:ci"
+          fail-build: true
+          severity-cutoff: high
+
   # Stage 2: Empaquetar el código y generar artefactos
   empaquetar:
     name: Empaquetar
-    needs: verificar
+    needs: [verificar, seguridad]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
